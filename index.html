@@ -45,6 +45,19 @@ canvas{display:block}
 .flash{position:fixed;inset:0;z-index:3;pointer-events:none;background:radial-gradient(circle at 50% 85%,#fff8c8,#ffb21f99 35%,#0000 75%)}
 .spark{position:fixed;z-index:4;pointer-events:none;width:10px;height:10px;margin:-5px;border-radius:50%;background:#ffd66b;box-shadow:0 0 10px 3px #ffb21f}
 .credit{position:fixed;left:0;right:0;top:42%;z-index:4;pointer-events:none;font:clamp(34px,11vw,60px) Bungee,cursive;color:#fff3b0;text-shadow:0 5px 0 #c2213f,0 0 24px #ffb21f}
+.wish{font-size:24px}
+#cake{position:relative;display:flex;justify-content:center;flex-wrap:wrap;width:230px;margin:36px auto 18px}
+.candle{width:34px;height:64px;border:0;background:linear-gradient(#0000,#0000) ;position:relative;cursor:pointer}
+.candle::after{content:"";position:absolute;bottom:0;left:12px;width:10px;height:42px;border-radius:3px;background:repeating-linear-gradient(45deg,#5ec8f2 0 5px,#fff 5px 9px)}
+.candle i{position:absolute;left:9px;top:-6px;width:16px;height:28px;border-radius:50% 50% 50% 50%/65% 65% 35% 35%;background:radial-gradient(ellipse at 50% 70%,#fff8c8,#ffb21f 55%,#ff6a00);box-shadow:0 0 18px 6px #ffb21f88;transform-origin:50% 100%;animation:flicker .18s infinite alternate}
+@keyframes flicker{to{scale:.9 1.08;rotate:4deg}}
+.candle.windy i{rotate:28deg;scale:1.2 .7}
+.candle.out i{width:8px;left:13px;background:#8888;box-shadow:none;animation:smoke 1.3s ease-out forwards}
+@keyframes smoke{to{translate:6px -34px;scale:2.2;opacity:0}}
+#cake .top,#cake .base{flex-basis:100%;height:52px;border-radius:14px 14px 4px 4px;background:linear-gradient(#fffaf0 0 14px,#ffc2d4 14px)}
+#cake .top{margin:0 26px}
+#cake .base{height:64px;background:linear-gradient(#fffaf0 0 16px,#ff8fab 16px);box-shadow:0 8px 0 #c9a16a}
+#mic{font:15px Bungee,cursive;color:#fff;background:#c2213f;border:0;border-radius:30px;padding:12px 20px;box-shadow:0 5px 0 #6d0d22;cursor:pointer}
 </style>
 </head>
 <body>
@@ -74,8 +87,10 @@ const DATA = {
   "surat": "Happy birthday!\n\nYou won everything in this machine, which is only fair, because knowing you feels like winning something.\n\nI hope this year is kind to you. I hope you laugh until it hurts, sleep properly, and get the thing you keep pretending you don't want.\n\nStay weird. I like you that way.",
   "teks": {
     "judul": "Happy Birthday", "koin": "Drag the coin into the slot.", "main": "Drag the stick, then hit DROP.",
-    "meleset": "So close! Try again.", "licin": "Nooo, it slipped!", "simpan": "Save the golden one for last.",
-    "emas": "One left. The golden one.", "tutup": "tap to close", "ulang": "You got it all. Insert the coin to read the letter again."
+    "meleset": "So close! Try again.", "licin": "Nooo, it slipped!", "simpan": "Save the cake for last.",
+    "emas": "One left. Your birthday cake!",
+    "wish": "Make a wish, then blow!", "mik": "TAP TO BLOW", "tiup": "BLOW NOW!",
+    "sentuh": "or tap each flame", "tanpaMik": "Mic not available. Tap each flame.", "padam": "Wish sent!", "tutup": "tap to close", "ulang": "You got it all. Insert the coin to read the letter again."
   }
 };
 /* ===== SELESAI EDIT ===== */
@@ -139,14 +154,27 @@ for(const x of [-2.15,2.15]) for(const y of [-1,-.12,4.4,4.8]) add(new T.SphereG
 // kapsul
 const R_C = .33, colors = [0xff6f91,0x5ec8f2,0x8be28b,0xc59bff,0xff9f5a];
 const prizes = [...D.hadiah, {tipe:'surat'}];
+function cake(parent){
+  const g = new T.Group(); g.scale.setScalar(1.2); g.position.y = .06; parent.add(g);
+  const disc = (r,h,y,c) => add(new T.CylinderGeometry(r,r,h,32), M(c,{roughness:.6}), 0,y,0,g);
+  disc(.4,.03,-.32,0xfff4e0); disc(.33,.22,-.2,0xff8fab); disc(.34,.05,-.08,0xfffaf0);
+  disc(.23,.16,.03,0xffc2d4); disc(.24,.04,.12,0xfffaf0);
+  for(let i=0;i<8;i++){ const a = i*Math.PI/4; add(new T.SphereGeometry(.042,10,8), M(0xd1193f), Math.cos(a)*.28, -.04, Math.sin(a)*.28, g); }
+  for(const x of [-.11,0,.11]){
+    add(cyl(.018,.16), M(0x5ec8f2), x,.22,0,g);
+    add(new T.ConeGeometry(.033,.1,10), M(0xffd66b,{emissive:0xffa51f,emissiveIntensity:1}), x,.35,0,g);
+  }
+}
 const capsules = prizes.map((p,i) => {
-  const gold = p.tipe === 'surat', g = new T.Group(), color = gold ? 0xffc83d : colors[i%colors.length];
-  add(new T.SphereGeometry(R_C,24,16,0,Math.PI*2,Math.PI/2,Math.PI/2), M(color, gold ? {metalness:.7,emissive:0x8a5a00,emissiveIntensity:.5} : {}), 0,0,0,g);
-  add(new T.SphereGeometry(R_C,24,16,0,Math.PI*2,0,Math.PI/2), M(gold ? 0xfff0b0 : 0xffffff,{transparent:true,opacity:.35,roughness:.05}), 0,0,0,g);
+  const gold = p.tipe === 'surat', g = new T.Group(), color = colors[i%colors.length];
+  if(gold) cake(g); else {
+  add(new T.SphereGeometry(R_C,24,16,0,Math.PI*2,Math.PI/2,Math.PI/2), M(color), 0,0,0,g);
+  add(new T.SphereGeometry(R_C,24,16,0,Math.PI*2,0,Math.PI/2), M(0xffffff,{transparent:true,opacity:.35,roughness:.05}), 0,0,0,g);
   add(box(.2,.14,.05), M(0xfff4e0), 0,-.02,0,g).rotation.z = .5;
   add(new T.TorusGeometry(R_C,.022,8,32), cream, 0,0,0,g).rotation.x = Math.PI/2;
+  }
   const n = prizes.length, x = -.75 + (n > 1 ? i*2.55/(n-1) : 0);
-  g.position.set(x, 1+i*.35, (i%2)*.55-.3); g.visible = !gold; g.rotation.set((Math.random()-.5)*.6, 0, (Math.random()-.5)*.8); scene.add(g);
+  g.position.set(x, 1+i*.35, (i%2)*.55-.3); g.visible = !gold; g.rotation.set((Math.random()-.5)*.6, 0, (Math.random()-.5)*.8); if(gold) g.rotation.set(0,0,0); scene.add(g);
   return {g, p, gold, won:false, held:false, v:new T.Vector3()};
 });
 
@@ -315,16 +343,52 @@ function open(c){
       if(Math.abs(d) > 90){ x0 = null; stub.classList.add('torn'); [900,600,400].forEach((f,i) => tone(f,.05,'sawtooth',.08,i*.04)); } };
     t.onpointerup = t.onpointercancel = () => { x0 = null; if(!stub.classList.contains('torn')) stub.style.translate = stub.style.rotate = ''; };
   }
-  else { el('div', D.surat, 'letter'); el('p', '— '+D.pengirim); confetti(); jingle([523,523,587,523,698,659]); }
-  el('small', D.teks.tutup); paper.scrollTop = 0; $('card').hidden = false; paper.style.animation = 'none'; paper.offsetWidth; paper.style.animation = '';
-  const since = performance.now();
+  else blowCake(paper, () => {
+    paper.replaceChildren(); el('div', D.surat, 'letter'); el('p', '— '+D.pengirim); el('small', D.teks.tutup);
+    paper.scrollTop = 0; confetti(); jingle([523,523,587,523,698,659]); since = performance.now(); locked = false;
+  });
+  let locked = c.gold; if(!c.gold) el('small', D.teks.tutup); paper.scrollTop = 0; $('card').hidden = false; paper.style.animation = 'none'; paper.offsetWidth; paper.style.animation = '';
+  let since = performance.now();
   $('card').onclick = () => {
-    if(performance.now()-since < 600) return; $('card').hidden = true; tone(700,.08);
+    if(locked || performance.now()-since < 600) return; $('card').hidden = true; tone(700,.08);
     const n = left().length;
     if(!n){ state = 'coin'; $('slot').hidden = false; $('stick').hidden = $('drop').hidden = true; $('coin').hidden = false; say(D.teks.ulang); }
     else { state = 'play'; const gold = capsules[capsules.length-1];
       if(n === 1 && !gold.g.visible){ gold.g.position.set(.4,3.4,0); gold.g.visible = true; jingle([784,988,1175,1568]); }
       say(n === 1 ? D.teks.emas : D.teks.main); }
+  };
+}
+
+function blowCake(paper, done){
+  paper.innerHTML = `<p class="wish">${D.teks.wish}</p>
+    <div id="cake">${'<button class="candle" aria-label="Blow out candle"><i></i></button>'.repeat(5)}<div class="top"></div><div class="base"></div></div>
+    <button id="mic">${D.teks.mik}</button><p id="hint">${D.teks.sentuh}</p>`;
+  const candles = [...paper.querySelectorAll('.candle')], hint = paper.querySelector('#hint'), mic = paper.querySelector('#mic');
+  let stream, finished = false;
+  const out = c => {
+    if(finished || c.classList.contains('out')) return; c.classList.add('out'); tone(300,.18,'sine',.08); navigator.vibrate?.(20);
+    if(candles.some(k => !k.classList.contains('out'))) return;
+    finished = true; stream?.getTracks().forEach(t => t.stop()); mic.hidden = true; hint.textContent = D.teks.padam;
+    setTimeout(done, 1400);
+  };
+  candles.forEach(c => c.onclick = () => out(c));
+  mic.onclick = async () => {
+    mic.disabled = true;
+    try{
+      stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false, noiseSuppression:false, autoGainControl:false}});
+      if(finished) return stream.getTracks().forEach(t => t.stop());
+      ac.resume(); const an = ac.createAnalyser(); an.fftSize = 1024; ac.createMediaStreamSource(stream).connect(an);
+      const buf = new Float32Array(an.fftSize); let held = 0; mic.textContent = D.teks.tiup;
+      (function listen(){
+        if(finished) return;
+        an.getFloatTimeDomainData(buf);
+        const loud = Math.sqrt(buf.reduce((n,v) => n+v*v, 0)/buf.length);
+        candles.forEach(c => c.classList.toggle('windy', loud > .08));
+        held = loud > .14 ? held+1 : 0;
+        if(held > 8){ const c = candles.find(k => !k.classList.contains('out')); if(c) out(c); held = 0; }
+        requestAnimationFrame(listen);
+      })();
+    }catch(e){ mic.hidden = true; hint.textContent = D.teks.tanpaMik; }
   };
 }
 
